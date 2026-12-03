@@ -6,7 +6,7 @@ Component({
    */
   properties: {
     dishId:{
-      type:Number,
+      type:null,// 兼容旧数字编号和跨设备生成的字符串编号，事件中原样传递。
       value:null
     },
     dishCount:{

@@ -20,7 +20,6 @@
     </scroll-view>
     <!-- 右侧食材 -->
     <scroll-view class="list-content" scroll-y="true" enable-flex="true">
-      <view class="list-empty" wx:if="{{!ingredients.length}}">{{kitchenReady ? '冰箱还是空的，请先添加分类和食材' : '请前往“我的”登录并创建或加入厨房'}}</view>
       <view class="list-content-item" wx:for="{{showIngredients}}" wx:key="ingredientId" bindtap="openIngredientDetail" data-ingredient-id="{{item.ingredientId}}">
         <image class="list-content-image" src="{{item.ingredientImageUrl || item.ingredientImage}}" mode="aspectFill"></image>
         <view class="list-content-message">
@@ -32,6 +31,7 @@
           <view class="ingredient-expire {{item.ingredientExpireStatus}}">{{item.ingredientExpireText}}</view>
         </view>
       </view>
+      <view wx:if="{{!searchText && showIngredients.length==0}}" class="list-empty-hint">暂无食材，点击上方新增食材</view>
       <!-- 给底部购物车留空间 -->
       <view class="list-scroll-bottom-space"></view>
       <!-- 搜索无结果提示 -->

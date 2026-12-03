@@ -1,0 +1,27 @@
+<view class="page">
+  <block wx:if="{{kitchen}}">
+    <view class="heading">{{kitchen.name}}</view>
+    <view class="card">
+      <view class="label">厨房编号</view>
+      <view class="number" bindtap="copyId">{{kitchen.id}} <text>复制</text></view>
+      <view class="invite">
+        <image wx:if="{{code}}" class="qr" src="{{code}}" data-path="{{code}}" binderror="onCodeImageError" mode="aspectFit" show-menu-by-longpress />
+        <view wx:elif="{{needsVerification}}" class="label">扫码邀请暂不可用，请分享给好友或复制邀请码。</view>
+        <view wx:elif="{{codeError}}" class="qr placeholder" bindtap="loadCode">{{codeError}}，点此重试</view>
+        <view wx:else class="qr placeholder">正在生成小程序码…</view>
+        <view wx:if="{{code}}">微信扫码加入厨房</view>
+        <view class="label">邀请有效至 {{expiry}}</view>
+      </view>
+      <button class="primary" open-type="share">邀请微信好友</button>
+      <button class="secondary" bindtap="copyInvite">复制邀请码</button>
+    </view>
+    <view class="card">
+      <view class="section">厨房成员（{{kitchen.members.length}}）</view>
+      <view class="member" wx:for="{{kitchen.members}}" wx:key="index">
+        <image src="/images/myicons/user.png" /><text>{{item.nickname}}</text><text wx:if="{{item.self}}" class="me">我</text>
+      </view>
+    </view>
+  </block>
+  <view wx:elif="{{error}}" class="card">{{error}}<button class="secondary" bindtap="onShow">重新加载</button></view>
+  <view wx:else class="label">正在读取厨房详情…</view>
+</view>

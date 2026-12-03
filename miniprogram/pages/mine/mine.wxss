@@ -1,3 +1,4 @@
+/* pages/mine/mine.wxss */
 .mine-page {
   min-height: 100vh;
   box-sizing: border-box;
@@ -220,6 +221,25 @@
 }
 
 /* ---------- 退出 ---------- */
+.leave-kitchen-btn {
+  margin: 20rpx 0;
+  border-radius: 18rpx;
+  background: #fff0ed;
+  color: #b94a40;
+  font-size: 28rpx;
+}
+
+.leave-kitchen-btn::after {
+  border: none;
+}
+
+.leave-error {
+  padding-bottom: 24rpx;
+  color: #b94a40;
+  font-size: 25rpx;
+  line-height: 1.6;
+}
+
 .logout-btn {
   margin-top: 40rpx;
   height: 92rpx;

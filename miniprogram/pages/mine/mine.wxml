@@ -1,61 +1,51 @@
 <view class="mine-page">
-  <!-- 未登录 -->
-  <view class="login-page" wx:if="{{!user}}">
-    <view class="login-content">
-      <!-- 标题 -->
-      <view class="login-title">欢迎来到我的厨房</view>
-      <view class="login-desc">和家人一起管理菜谱、库存和购物清单</view>
-      <!-- 登录身份展示 -->
-      <view class="login-user">
-        <view class="avatar-wrapper">
-          <image class="login-avatar" src="/images/myicons/user.png" mode="aspectFill"/>
-        </view>
-        <view class="login-nickname">微信账号</view>
-        <view class="last-login-tip">使用当前微信身份登录</view>
-      </view>
-      <!-- 微信登录 -->
-      <button class="wechat-login-btn" loading="{{busy}}" disabled="{{busy}}" bindtap="login">
-        {{busy ? '正在登录…' : '微信快捷登录'}}
-      </button>
-      <!-- 用户协议 -->
-      <view class="login-agreement">
-        登录即表示同意
-        <text class="agreement-link">《用户协议》</text>
-        和
-        <text class="agreement-link">《隐私政策》</text>
-      </view>
-    </view>
-  </view>
   <!-- 已登录 -->
-  <block wx:else>
+  <block wx:if="{{user}}">
     <view class="user-header">
       <image class="avatar" src="{{user.avatar || '/images/myicons/user.png'}}" mode="aspectFill"/>
       <view class="user-info">
         <view class="nickname">{{user.nickname}}</view>
         <view class="user-desc">
-          {{kitchen ? kitchen.name : '还没有加入厨房'}}
+          <view class="user-desc" bindtap="openKitchen">
+            {{kitchen ? kitchen.name : kitchenMessage}}
+          </view>
         </view>
       </view>
     </view>
     <!-- 厨房 -->
-    <view class="menu-card">
-      <view class="menu-item" bindtap="openKitchen">
+    <!-- 已确认绑定厨房 -->
+    <view class="menu-card" wx:if="{{kitchenStatus === 'BOUND'}}">
+      <view class="menu-item" bindtap="openKitchen" hover-class="navigator-hover">
         <text class="menu-icon">🏠</text>
-        <text class="menu-title">我的厨房</text>
+        <text class="menu-title">{{kitchen.name}}</text>
         <text class="menu-arrow">›</text>
       </view>
-      <view class="menu-item" wx:if="{{kitchen}}" bindtap="openMembers">
+
+      <view class="menu-item">
         <text class="menu-icon">👥</text>
         <text class="menu-title">厨房成员</text>
-        <text class="menu-extra">{{kitchen.members.length}} 人</text>
-        <text class="menu-arrow">›</text>
+        <text class="menu-extra">{{kitchen.memberCount}} 人</text>
       </view>
-      <view class="menu-item" wx:if="{{kitchen && kitchen.isOwner}}" bindtap="openInvite">
-        <text class="menu-icon">🔗</text>
-        <text class="menu-title">邀请家人</text>
-        <text class="menu-arrow">›</text>
+
+      <view class="menu-item">
+        <text class="menu-title">{{kitchenMessage}}</text>
       </view>
+      <button class="leave-kitchen-btn" loading="{{leavingKitchen}}" disabled="{{leavingKitchen}}" bindtap="onLeaveKitchen">
+        {{leavingKitchen ? '正在处理…' : (leaveUnknown ? '重试确认退出结果' : '退出厨房')}}
+      </button>
+      <view class="leave-error" wx:if="{{leaveError}}">{{leaveError}}</view>
     </view>
+    <!-- 绑定异常：不能当作未绑定 -->
+    <view class="menu-card" wx:elif="{{kitchenStatus === 'INVALID'}}">
+      <view class="menu-item">
+        <text class="menu-title">{{kitchenMessage}}</text>
+      </view>
+
+      <button disabled="{{leavingKitchen}}" bindtap="logout">
+        重新登录
+      </button>
+    </view>
+
     <!-- 系统 -->
     <view class="menu-card">
       <view class="menu-item" bindtap="openSync">
@@ -64,6 +54,7 @@
         <text class="menu-extra">{{status}}</text>
         <text class="menu-arrow">›</text>
       </view>
+      <view wx:if="{{syncMessage}}" class="menu-item"><text class="menu-extra">{{syncMessage}}</text></view>
       <view class="menu-item" bindtap="openSettings">
         <text class="menu-icon">⚙️</text>
         <text class="menu-title">设置</text>
@@ -75,8 +66,14 @@
         <text class="menu-arrow">›</text>
       </view>
     </view>
-    <button class="logout-btn" disabled="{{busy}}" bindtap="logout">退出登录</button>
+    <button class="logout-btn" disabled="{{leavingKitchen}}" bindtap="logout">退出登录</button>
 
   </block>
-  <tabBar current="mine"/>
+  <!-- 只在跳转失败时提供重试，不再在“我的”页显示登录表单。 -->
+  <view class="menu-card" wx:elif="{{routeMessage}}">
+    <view class="menu-item"><text class="menu-title">{{routeMessage}}</text></view>
+    <button disabled="{{leavingKitchen}}" bindtap="returnToEntry">继续</button>
+    <button disabled="{{leavingKitchen}}" bindtap="logout">返回登录</button>
+  </view>
+  <tabBar wx:if="{{user&&kitchenStatus==='BOUND'}}" current="mine"/>
 </view>

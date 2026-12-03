@@ -21,7 +21,6 @@
     </scroll-view>
       <!-- 右侧菜品 -->
     <scroll-view class="list-content" scroll-y="true" enable-flex="true">
-      <view class="list-empty" wx:if="{{!dishes.length}}">{{kitchenReady ? '厨房还没有菜谱，请先添加分类和菜谱' : '请前往“我的”登录并创建或加入厨房'}}</view>
       <view class="list-content-item {{item.isInSeason?'in-season':''}}" wx:for="{{showDishes}}" wx:key="dishId" bindtap="openDetail" data-dish-id="{{item.dishId}}">
         <!-- 卡片右上角当季标记 -->
         <text class="in-season-badge" wx:if="{{item.isInSeason}}">当季</text>
@@ -41,6 +40,7 @@
           <counter dish-id="{{item.dishId}}" dish-count="{{item.dishCount}}" bind:plus="selectDish" bind:minus="cancelDish"/>
         </view>
       </view>
+      <view wx:if="{{!searchText && showDishes.length==0}}" class="list-empty-hint">暂无菜品，点击上方新增菜谱</view>
       <!-- 给底部购物车留空间 -->
       <view class="list-scroll-bottom-space"></view>
       <!-- 搜索无结果提示 -->
@@ -55,5 +55,5 @@
   <tabBar current="menu"></tabBar>
 
   <!-- 随机点菜：点击抽取，长按三秒设置，可拖动位置 -->
-  <random-dish-picker wx:if="{{kitchenReady}}" dishes="{{dishes}}" categories="{{dishCategories}}" long-press-duration="{{3000}}" bind:confirm="confirmRandomDishes"/>
+  <random-dish-picker dishes="{{dishes}}" categories="{{dishCategories}}" settings="{{randomDishSettings}}" long-press-duration="{{3000}}" bind:confirm="confirmRandomDishes"/>
 </view>

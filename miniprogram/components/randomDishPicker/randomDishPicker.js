@@ -1,9 +1,8 @@
 const randomDishUtil = require("../../utils/randomDish.js");
 const seasonUtil = require("../../utils/season.js");
-const store = require("../../services/kitchenStore");
 
-const SETTINGS_KEY = "settings";
-const POSITION_KEY = "position";
+const SETTINGS_KEY = "miniprogram_random_dish_settings_v1";
+const POSITION_KEY = "miniprogram_random_dish_position_v1";
 const DEFAULT_IMAGE = "/images/myicons/食物.png";
 const MOVE_TOLERANCE = 8; // px，轻微抖动不取消长按。
 const BUTTON_WIDTH = 110; // rpx，与样式一致。
@@ -27,6 +26,7 @@ Component({
   properties: {
     dishes: { type: Array, value: [] },
     categories: { type: Array, value: [] },
+    settings: { type: Object, value: null },
     longPressDuration: { type: Number, value: 3000 }
   },
 
@@ -53,6 +53,9 @@ Component({
   },
 
   observers: {//数据监听器，当菜品或分类数据更新时，如果设置弹窗正打开，就刷新弹窗里的分类列表和可选菜品数量
+    settings: function (value) {
+      if (value) this._settings = randomDishUtil.normalizeSettings(value);
+    },
     "dishes, categories": function () {
       if (this.data.modal === "settings") {//this.data.modal保存当前弹窗状态，正在设置时更新设置
         this.refreshDraftRows(this.data.draftRows);
@@ -63,18 +66,19 @@ Component({
   lifetimes: {
     attached() {
       this._inactive = false;
-      this._settings = randomDishUtil.normalizeSettings(this.readLocal(SETTINGS_KEY));
+      const kitchen = getApp().globalData.kitchen;
+      // 捕获本组件所属厨房，避免沿用旧厨房设置；骰子位置仍属于本机偏好。
+      this._settingsKey = kitchen && kitchen.id ? `${SETTINGS_KEY}:kitchen:${kitchen.id}` : null;
+      this._settings = randomDishUtil.normalizeSettings(getApp().globalData.randomDishSettings || this.readLocal(SETTINGS_KEY));
       const savedPosition = this.readLocal(POSITION_KEY);
-      this._sharedPosition = JSON.stringify(savedPosition);
       this._position = savedPosition && savedPosition.version === 1
         && Number.isFinite(savedPosition.x) && Number.isFinite(savedPosition.y)
         ? { x: clamp(savedPosition.x, 0, 1), y: clamp(savedPosition.y, 0, 1) }
         : { x: 1, y: 1 };
       this.updateBounds();
-      this._unsubscribeKitchen = store.subscribe(() => this.syncSharedState());
     },
     detached() {
-      if (this._unsubscribeKitchen) this._unsubscribeKitchen();
+      if (getApp()._diceSettingsEditor === this) getApp()._diceSettingsEditor = null;
       this._inactive = true;
       this.cancelGesture(false);
       this.cancelRoll(false);
@@ -100,22 +104,28 @@ Component({
 
   methods: {
     readLocal(key) {
-      return key === SETTINGS_KEY ? getApp().globalData.randomSettings : getApp().globalData.dicePosition;
+      if (key === SETTINGS_KEY) key = this._settingsKey;
+      if (!key) return null;
+      try { return wx.getStorageSync(key); }
+      catch (error) {
+        console.warn("读取随机点菜设置失败", error);
+        return null;
+      }
     },
 
     writeLocal(key, value) {
-      return key === SETTINGS_KEY
-        ? store.perform("random.settings", { settings: value, expectedVersion: this._settingsVersion }, "厨房设置已保存")
-        : store.perform("random.position", { x: value.x, y: value.y });
-    },
-    syncSharedState() {
-      this._settings = randomDishUtil.normalizeSettings(getApp().globalData.randomSettings);
-      const position = getApp().globalData.dicePosition;
-      const marker = JSON.stringify(position);
-      if (!this._gesture && !this._inactive && marker !== this._sharedPosition) {
-        this._sharedPosition = marker;
-        this._position = { x: position.x, y: position.y };
-        this.updateBounds();
+      if (key === SETTINGS_KEY && this._settingsKey === SETTINGS_KEY + ":kitchen:" + (getApp().globalData.kitchen || {}).id) {
+        getApp().globalData.randomDishSettings = randomDishUtil.normalizeSettings(value);
+        getApp().markKitchenDirty();
+      }
+      if (key === SETTINGS_KEY) key = this._settingsKey;
+      if (!key) return false;
+      try {
+        wx.setStorageSync(key, value);
+        return true;
+      } catch (error) {
+        console.warn("保存随机点菜设置失败", error);
+        return false;
       }
     },
 
@@ -161,7 +171,6 @@ Component({
     },
 
     handleTouchStart(e) {
-      if (store.busy || !store.requireKitchen()) return;
       if (this._gesture && this._gesture.completed) { return; }
       this.cancelGesture();
       if (this._inactive || !this.data.ready || this.data.modal || this._rollRun
@@ -291,9 +300,9 @@ Component({
 
     openSettings() {
       if (this._inactive || this._rollRun) { return; }
+      getApp()._diceSettingsEditor = this;
       this.cancelGesture();
       const settings = this._settings;
-      this._settingsVersion = getApp().globalData.randomVersion;
       this.setData({
         modal: "settings", formError: "",
         draftSeasonalOnly: settings.seasonalOnly,
@@ -346,8 +355,7 @@ Component({
       this.refreshDraftRows(this.data.draftRows);
     },
 
-    async saveSettings() {
-      if (this.data.savingSettings) return;
+    saveSettings() {
       // 保存前再次按最新候选数校验，兼容旧缓存和弹窗打开后的菜品变化。
       const draftRows = this.refreshDraftRows(this.data.draftRows);
       const selected = draftRows.filter(row => row.enabled);
@@ -366,10 +374,11 @@ Component({
         seasonalOnly: this.data.draftSeasonalOnly,
         rules: draftRows
       });
-      this.setData({ savingSettings: true });
-      const saved = await this.writeLocal(SETTINGS_KEY, settings);
-      this.setData({ savingSettings: false });
-      if (saved) { this._settings = settings; this.setData({ modal: "" }); }
+      const saved = this.writeLocal(SETTINGS_KEY, settings);
+      this._settings = settings;
+      if (getApp()._diceSettingsEditor === this) getApp()._diceSettingsEditor = null;
+      this.setData({ modal: "" });
+      wx.showToast({ title: saved ? "设置已保存" : "设置已应用，本机保存失败", icon: "none" });
     },
 
     roll() {
@@ -465,6 +474,7 @@ Component({
     },
 
     closeDialog() {
+      if (getApp()._diceSettingsEditor === this) getApp()._diceSettingsEditor = null;
       this.setData({ modal: "", resultRows: [], resultMessages: [], resultRequested: 0, resultSummary: "" });
     },
 

@@ -1,8 +1,11 @@
 {
   "pages": [
+    "pages/login/login",
+    "pages/mine/mine",
+    "pages/kitchenEntry/kitchenEntry",
+    "pages/kitchenDetail/kitchenDetail",
     "pages/menu/menu",
     "pages/fridge/fridge",
-    "pages/mine/mine",
     "pages/detailDish/detailDish",
     "components/tabBar/tabBar",
     "pages/editIngredient/editIngredient",
@@ -15,7 +18,7 @@
     "backgroundColor": "#F6F6F6",
     "backgroundTextStyle": "light",
     "navigationBarBackgroundColor": "#F6F6F6",
-    "navigationBarTitleText": "家庭厨房",
+    "navigationBarTitleText": "云开发 QuickStart",
     "navigationBarTextStyle": "black"
   },
   "sitemapLocation": "sitemap.json",

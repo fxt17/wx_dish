@@ -1,6 +1,5 @@
 // pages/categoriesManagement/categoriesManagement.js
 const categoryUtil = require("../../utils/category.js");
-const store = require("../../services/kitchenStore");
 let autoScrollTimer = null;
 let autoScrollDirection = 0;
 let autoScrollTarget = 0;
@@ -298,7 +297,7 @@ Page({
       ghostTop: 0,
       touchOffsetY: 0
     },
-    () => {this.updateMaxScrollTop();}// 重新计算最大滚动距离
+    () => {this.updateMaxScrollTop(); this.saveCategories();}// 重新计算距离并保存排序
     );
   },
 
@@ -577,13 +576,10 @@ Page({
           });
           return;
         }
-        if (newName !== oldName && this.data.categories.includes(newName)) {
-          wx.showToast({ title: "该分类已存在", icon: "none" }); return;
-        }
-        if (newName !== oldName) this._renames.push({ from: oldName, to: newName });
         const categories = [...this.data.categories];
         categories[index] = newName;
         this.setData({categories:categories});
+        this.saveCategories();
       }
     });
   },
@@ -603,6 +599,7 @@ Page({
         const categories = [...this.data.categories];
         categories.splice(index, 1);
         this.setData({categories:categories}, ()=>{this.updateMaxScrollTop();});
+        this.saveCategories();
       }
     });
   },
@@ -635,6 +632,7 @@ Page({
         }
         const categories = [...this.data.categories,newName];
         this.setData({categories:categories}, ()=>{this.updateMaxScrollTop();});
+        this.saveCategories();
       }
     });
   },
@@ -643,9 +641,7 @@ Page({
   // 页面加载
   // =========================================================
   onLoad(options) {
-    if (!store.requireKitchen()) return;
-    this._renames = [];
-    this._baseVersion = getApp().globalData.categoryVersions[options.type];
+    if (!getApp().requireLogin()) return;
     const systemInfo = wx.getWindowInfo();
     this.setData({windowHeight:systemInfo.windowHeight});
     const type = options.type;
@@ -655,62 +651,34 @@ Page({
     else if(type==="ingredient"){
       this.setData({categoryType:type, categories:[...categoryUtil.ingredientCategories]});
     }
-    this._original = JSON.stringify(this.data.categories);
-    const draft = store.readForm("categories:" + type);
-    if (draft) wx.showModal({ title: "恢复分类草稿", content: "是否恢复上次未完成保存的分类修改？",
-      success: result => {
-        if (result.confirm) {
-          this._baseVersion = draft.expectedVersion; this._renames = draft.renames || [];
-          this.setData({ categories: draft.categories }, () => this.updateMaxScrollTop());
-        }
-      } });
   },
 
   // 保存当前分类顺序及增删改结果。原生导航栏返回会触发 onUnload。
-  async saveCategories() {
+  saveCategories() {
     const {categoryType, categories} = this.data;
-    if (!categoryType || this._saving || this.data.dragging || JSON.stringify(categories) === this._original) return;
-    this.saveDraft();
-    this._saving = true;
-    const savedCategories = [...categories], renameCount = this._renames.length;
-    try {
-      const saved = await categoryUtil.saveCategories(categoryType, savedCategories, this._baseVersion, [...this._renames]);
-      if (saved) {
-        this._original = JSON.stringify(savedCategories);
-        this._baseVersion = getApp().globalData.categoryVersions[categoryType];
-        this._renames.splice(0, renameCount);
-        // The user may continue editing while the first request is in flight.
-        // Keep those later edits with the new base version instead of clearing them.
-        if (JSON.stringify(this.data.categories) !== this._original) this.saveDraft();
-      }
-      if (saved && this._unloading && JSON.stringify(this.data.categories) !== this._original) {
-        this._saving = false;
-        await this.saveCategories();
-      }
-    } finally { this._saving = false; }
-  },
-  saveDraft() {
-    if (!this.data.categoryType || JSON.stringify(this.data.categories) === this._original) return;
-    try {
-      store.saveForm("categories:" + this.data.categoryType, {
-        categories: this.data.categories, expectedVersion: this._baseVersion, renames: this._renames
-      });
-    } catch (error) { wx.showToast({ title: "分类草稿保存失败，请勿关闭", icon: "none" }); }
+    if (!categoryType) {return;}
+
+    const saved = categoryUtil.saveCategories(categoryType, categories);
+    if (!saved) {
+      console.error("分类保存失败:", categoryType, categories);
+    }
   },
 
   // =========================================================
   // 页面首次渲染完成
   // =========================================================
   onReady() {
+    if (!getApp().requireLogin()) return;
     this.updateMaxScrollTop();
   },
 
-  onShow() {},
+  onShow() {
+    if (!getApp().requireLogin()) return;
+  },
 
-  onHide() { this.saveDraft(); },
+  onHide() { this.saveCategories(); },
 
   onUnload() {
-    this._unloading = true;
     this.cancelLongPress(false);
     this.stopAutoScroll();
     this.saveCategories();

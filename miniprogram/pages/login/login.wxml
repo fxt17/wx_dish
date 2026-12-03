@@ -1,0 +1,31 @@
+<!--pages/login/login.wxml-->
+<view class="mine-page">
+  <!-- 未登录 -->
+  <view class="login-page">
+    <view class="login-content">
+      <!-- 标题 -->
+      <view class="login-title">欢迎来到我的厨房</view>
+      <view class="login-desc">和家人一起管理菜谱、库存和购物清单</view>
+      <!-- 登录身份展示 -->
+      <view class="login-user">
+        <view class="avatar-wrapper">
+          <image class="login-avatar" src="/images/myicons/user.png" mode="aspectFill"/>
+        </view>
+        <view class="login-nickname">微信账号</view>
+        <view class="last-login-tip">使用当前微信身份登录</view>
+      </view>
+      <!-- 微信登录 -->
+      <button class="wechat-login-btn" loading="{{loginStatus === 'checking'}}" disabled="{{loginStatus === 'checking'}}" bindtap="onWechatLogin">
+        {{loginStatus === 'checking' ? '正在登录…' : (loginStatus === 'loggedIn' ? '继续进入' : '微信快捷登录')}}
+      </button>
+      <view class="login-message" wx:if="{{loginMessage}}">{{loginMessage}}</view>
+      <!-- 用户协议 -->
+      <view class="login-agreement">
+        登录即表示同意
+        <text class="agreement-link">《用户协议》</text>
+        和
+        <text class="agreement-link">《隐私政策》</text>
+      </view>
+    </view>
+  </view>
+</view>

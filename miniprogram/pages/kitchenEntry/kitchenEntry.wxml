@@ -1,0 +1,56 @@
+<view class="entry-page {{mode === 'choose' ? 'choose-page' : ''}}" wx:if="{{ready}}">
+  <view class="entry-header">
+    <view class="header-topline">
+      <view class="kitchen-mark" aria-hidden="true">
+        <view class="pot-knob"></view><view class="pot-lid"></view><view class="pot-body"></view>
+      </view>
+    </view>
+    <view class="entry-title">开启你的厨房</view>
+  </view>
+
+  <view class="entry-options" wx:if="{{mode === 'choose'}}">
+    <button class="option-card create-card" hover-class="option-pressed" disabled="{{canceling}}" bindtap="onCreateKitchen">
+      <view class="option-copy">
+        <view class="option-title">创建厨房</view>
+      </view>
+    </button>
+    <button class="option-card join-card" hover-class="option-pressed" disabled="{{canceling}}" bindtap="onJoinKitchen">
+      <view class="option-copy">
+        <view class="option-title">加入厨房</view>
+      </view>
+    </button>
+  </view>
+
+  <view class="create-form" wx:elif="{{mode === 'join' && !created}}">
+    <view class="form-title">加入厨房</view>
+    <input class="name-input" placeholder="粘贴厨房成员分享的邀请码" value="{{token}}" bindinput="onTokenInput" disabled="{{creating || resultUnknown}}" />
+    <view wx:if="{{createError}}" class="form-error">{{createError}}</view>
+    <button class="confirm-button" loading="{{creating}}" disabled="{{creating}}" bindtap="confirmJoin">{{resultUnknown ? '重试加入' : '确认加入'}}</button>
+    <button class="cancel-button" disabled="{{creating || resultUnknown}}" bindtap="backToChoices">返回选择</button>
+  </view>
+  <view class="create-form" wx:elif="{{!created}}">
+    <view class="form-title">创建厨房</view>
+    <view class="input-label">厨房名称</view>
+    <input class="name-input" value="{{kitchenName}}" bindinput="onNameInput"
+      placeholder="例如：我们的小厨房" placeholder-class="name-placeholder" maxlength="40"
+      disabled="{{creating || resultUnknown}}" confirm-type="done" bindconfirm="submitCreate" />
+    <view class="form-hint">1～20 个字符</view>
+    <view class="form-error" wx:if="{{createError}}">{{createError}}</view>
+    <button class="confirm-button" loading="{{creating}}" disabled="{{creating || canceling}}" bindtap="submitCreate">
+      {{creating ? '正在确认…' : (resultUnknown ? '重试并确认创建结果' : '确认创建')}}
+    </button>
+    <button class="cancel-button back-button" disabled="{{creating || resultUnknown}}" bindtap="backToChoices">返回选择</button>
+  </view>
+
+  <view class="create-form success-form" wx:else>
+    <view class="success-mark" aria-hidden="true">✓</view>
+    <view class="form-title">{{mode === 'join' ? '已加入厨房' : '创建成功'}}</view>
+    <view class="form-error" wx:if="{{createError}}">{{createError}}</view>
+    <button class="confirm-button" loading="{{returning}}" disabled="{{returning}}" bindtap="returnToMine">返回我的</button>
+  </view>
+
+  <view class="entry-footer" wx:if="{{!created}}">
+    <button class="cancel-button exit-button" disabled="{{canceling || creating || resultUnknown}}" bindtap="onCancel">取消并退出登录</button>
+    <view class="cancel-tip" wx:if="{{mode === 'choose'}}">确认前不会新增用户记录</view>
+  </view>
+</view>
